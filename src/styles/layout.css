@@ -3,12 +3,16 @@
   background: var(--color-bg);
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
 }
 
 .content {
   flex: 1 1 auto;
   padding-bottom: var(--space-9);
   background: var(--color-bg);
+  width: 100%;
+  max-width: 100%;
 }
 
 .container {

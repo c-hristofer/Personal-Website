@@ -15,7 +15,7 @@ import {
   createEmptyIntervalPlans,
   createEmptyCardioPlans,
 } from '../../workout/constants';
-import { getWeekInfo, getWeekLabel, getPreviousWeekId } from '../../workout/date';
+import { getWeekInfo, getPreviousWeekId } from '../../workout/date';
 import {
   computeWeekExerciseSummaries,
   ensureExerciseLibraryMigration,
@@ -1374,14 +1374,11 @@ function WorkoutHub() {
       <header className="workout-hero workout-hero--settings">
         <div className="workout-hero__content">
           <h1>{headerTitle}</h1>
-          <p className="help-text">
-            {dayLabel} • Week of {getWeekLabel(weekInfo)} • Progress {progress.pct}%
-          </p>
         </div>
         <div className="workout-hero__actions">
           <button
             type="button"
-            className="workout-hero__icon-btn"
+            className="workout-hero__icon-btn workout-hero__icon-btn--data"
             onClick={() => navigate('/workout/data')}
             aria-label="Workout data"
           >
@@ -1401,28 +1398,30 @@ function WorkoutHub() {
         <DeloadBanner percent={deloadState.deloadPercent} />
       )}
 
-      <section className="workout-panel workout-panel--controls">
-        <div className="workout-toolbar">
-          <div className="workout-toolbar__day">
-            <DaySelector
-              selectedDay={selectedDay}
-              onSelect={handleSelectDay}
-              onReset={() => handleSelectDay(weekInfo.dayKey)}
-            />
-            {isDeloadWeek && (
-              <span className="deload-pill" aria-live="polite">
-                Deload active
-              </span>
-            )}
+      {!isEditing && (
+        <section className="workout-panel workout-panel--controls">
+          <div className="workout-toolbar">
+            <div className="workout-toolbar__day">
+              <DaySelector
+                selectedDay={selectedDay}
+                onSelect={handleSelectDay}
+                onReset={() => handleSelectDay(weekInfo.dayKey)}
+              />
+              {isDeloadWeek && (
+                <span className="deload-pill" aria-live="polite">
+                  Deload active
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="workout-progress">
-          <div className="workout-progress__bar">
-            <div className="workout-progress__fill" style={{ width: `${progress.pct}%` }} />
+          <div className="workout-progress">
+            <div className="workout-progress__bar">
+              <div className="workout-progress__fill" style={{ width: `${progress.pct}%` }} />
+            </div>
+            <span>{progress.completedExercises} / {progress.totalExercises} exercises complete</span>
           </div>
-          <span>{progress.completedExercises} / {progress.totalExercises} exercises complete</span>
-        </div>
-      </section>
+        </section>
+      )}
 
       {isEditing && editDraft ? (
         <EditPanel

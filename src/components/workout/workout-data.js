@@ -428,124 +428,6 @@ function WorkoutData() {
           <span>Exercise weights reduced by {Math.round(deloadState.deloadPercent)}%.</span>
         </div>
       )}
-      <section className="workout-panel">
-        <div className="workout-panel__header">
-          <div>
-            <h2>Exercise Library</h2>
-            <p className="help-text">Manage saved exercise names used for workout history tracking.</p>
-          </div>
-          <span className="tag">{exerciseLibrary.length} saved</span>
-        </div>
-        <div className="exercise-library-tools">
-          <label>
-            Add an exercise
-            <div className="exercise-library-tools__row">
-              <input
-                type="text"
-                value={newExerciseName}
-                onChange={(event) => setNewExerciseName(event.target.value)}
-                placeholder="Exercise name"
-              />
-              <button type="button" className="btn btn--secondary" onClick={handleAddLibraryExercise}>
-                Add
-              </button>
-            </div>
-          </label>
-          <label>
-            Search saved exercises
-            <input
-              type="text"
-              value={librarySearch}
-              onChange={(event) => setLibrarySearch(event.target.value)}
-              placeholder="Search exercises"
-            />
-          </label>
-        </div>
-        {libraryStatus && <p className="status-banner">{libraryStatus}</p>}
-        {libraryError && <p className="form-error">{libraryError}</p>}
-        <div className="exercise-library-list">
-          {filteredExerciseLibrary.slice(0, 120).map((exercise) => (
-            <div key={exercise.id} className="exercise-library-item">
-              {editingExerciseId === exercise.id ? (
-                <>
-                  <input
-                    type="text"
-                    value={editingExerciseName}
-                    onChange={(event) => setEditingExerciseName(event.target.value)}
-                  />
-                  <div className="exercise-library-item__actions">
-                    <button type="button" className="btn btn--secondary" onClick={handleSaveLibraryExerciseName}>
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={() => {
-                        setEditingExerciseId('');
-                        setEditingExerciseName('');
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span>{exercise.name}</span>
-                  <div className="exercise-library-item__actions">
-                    {pendingDeleteExerciseId === exercise.id ? (
-                      <div className="interval-plan-confirm">
-                        <span className="interval-plan-confirm__label">Delete?</span>
-                        <button
-                          type="button"
-                          className="btn btn--ghost"
-                          onClick={() => setPendingDeleteExerciseId('')}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--danger"
-                          onClick={() => handleDeleteLibraryExercise(exercise)}
-                        >
-                          Confirm
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="btn btn--ghost"
-                          onClick={() => handleStartEditLibraryExercise(exercise)}
-                        >
-                          Edit name
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          onClick={() => {
-                            setEditingExerciseId('');
-                            setEditingExerciseName('');
-                            setPendingDeleteExerciseId(exercise.id);
-                            setLibraryStatus('');
-                            setLibraryError('');
-                          }}
-                          aria-label={`Delete ${exercise.name}`}
-                        >
-                          <img src="/icons/trash.svg" alt="" aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
-          {filteredExerciseLibrary.length === 0 && (
-            <p className="help-text">No saved exercises found.</p>
-          )}
-        </div>
-      </section>
       <section className="workout-panel workout-panel--data">
         <div className="workout-toolbar workout-toolbar--data">
           <div>
@@ -737,6 +619,124 @@ function WorkoutData() {
             </ResponsiveContainer>
           </div>
         )}
+      </section>
+      <section className="workout-panel">
+        <div className="workout-panel__header">
+          <div>
+            <h2>Exercise Library</h2>
+            <p className="help-text">Manage saved exercise names used for workout history tracking.</p>
+          </div>
+          <span className="tag">{exerciseLibrary.length} saved</span>
+        </div>
+        <div className="exercise-library-tools">
+          <label>
+            Add an exercise
+            <div className="exercise-library-tools__row">
+              <input
+                type="text"
+                value={newExerciseName}
+                onChange={(event) => setNewExerciseName(event.target.value)}
+                placeholder="Exercise name"
+              />
+              <button type="button" className="btn btn--secondary" onClick={handleAddLibraryExercise}>
+                Add
+              </button>
+            </div>
+          </label>
+          <label>
+            Search saved exercises
+            <input
+              type="text"
+              value={librarySearch}
+              onChange={(event) => setLibrarySearch(event.target.value)}
+              placeholder="Search exercises"
+            />
+          </label>
+        </div>
+        {libraryStatus && <p className="status-banner">{libraryStatus}</p>}
+        {libraryError && <p className="form-error">{libraryError}</p>}
+        <div className="exercise-library-list">
+          {filteredExerciseLibrary.slice(0, 120).map((exercise) => (
+            <div key={exercise.id} className="exercise-library-item">
+              {editingExerciseId === exercise.id ? (
+                <>
+                  <input
+                    type="text"
+                    value={editingExerciseName}
+                    onChange={(event) => setEditingExerciseName(event.target.value)}
+                  />
+                  <div className="exercise-library-item__actions">
+                    <button type="button" className="btn btn--secondary" onClick={handleSaveLibraryExerciseName}>
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      onClick={() => {
+                        setEditingExerciseId('');
+                        setEditingExerciseName('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span>{exercise.name}</span>
+                  <div className="exercise-library-item__actions">
+                    {pendingDeleteExerciseId === exercise.id ? (
+                      <div className="interval-plan-confirm">
+                        <span className="interval-plan-confirm__label">Delete?</span>
+                        <button
+                          type="button"
+                          className="btn btn--ghost"
+                          onClick={() => setPendingDeleteExerciseId('')}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--danger"
+                          onClick={() => handleDeleteLibraryExercise(exercise)}
+                        >
+                          Confirm
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn--ghost"
+                          onClick={() => handleStartEditLibraryExercise(exercise)}
+                        >
+                          Edit name
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          onClick={() => {
+                            setEditingExerciseId('');
+                            setEditingExerciseName('');
+                            setPendingDeleteExerciseId(exercise.id);
+                            setLibraryStatus('');
+                            setLibraryError('');
+                          }}
+                          aria-label={`Delete ${exercise.name}`}
+                        >
+                          <img src="/icons/trash.svg" alt="" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+          {filteredExerciseLibrary.length === 0 && (
+            <p className="help-text">No saved exercises found.</p>
+          )}
+        </div>
       </section>
     </main>
   );

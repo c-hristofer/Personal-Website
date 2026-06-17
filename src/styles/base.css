@@ -6,6 +6,7 @@ html {
   min-height: 100%;
   background-color: var(--color-bg);
   font-size: 16px;
+  overflow-x: hidden;
 }
 
 body {
@@ -20,6 +21,7 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
 }
 
 body::selection, ::selection {

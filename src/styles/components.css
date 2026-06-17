@@ -263,17 +263,19 @@ button.btn {
 .nav-menu {
     position: fixed;
     top: 0;
-    left: -100vw;
-    right: 0;
+    left: 0;
     bottom: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     height: 100svh;
     min-height: 100vh;
     min-height: 100svh;
     min-height: 100dvh;
     background: var(--color-surface);
-    transition: left 0.3s ease-in-out;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.3s ease-in-out, visibility 0s linear 0.3s;
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -287,7 +289,10 @@ button.btn {
 
 /* When .open is added, pop it into view */
 .nav-menu.open {
-    left: 0;
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
   }
   
   /* Style the “X” close button that appears inside the full‐screen menu */

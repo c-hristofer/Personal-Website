@@ -251,7 +251,7 @@ function WorkoutSettings() {
   }
 
   return (
-    <main className="workout-page">
+    <main className="workout-page workout-settings-page">
       <header className="workout-hero workout-hero--settings">
         <div>
           <h1>Account Settings</h1>
@@ -367,7 +367,7 @@ function WorkoutSettings() {
                 <h3>Deload cadence</h3>
                 <span className="tag">Exercises only</span>
               </div>
-              <label className="deload-toggle">
+              <label className="deload-toggle" data-active={Boolean(deloadDraft.deloadEnabled)}>
                 <input
                   type="checkbox"
                   checked={Boolean(deloadDraft.deloadEnabled)}

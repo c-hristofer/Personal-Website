@@ -5,7 +5,6 @@ import { UNIT_OPTIONS } from '../../workout/constants';
 import { getWeekInfo } from '../../workout/date';
 import {
   deleteWorkoutData,
-  exportWorkoutData,
   subscribeToSettings,
   updateSettings,
 } from '../../workout/service';
@@ -192,23 +191,6 @@ function WorkoutSettings() {
     navigate('/workout');
   };
 
-  const handleExport = async () => {
-    if (!user) return;
-    try {
-      const data = await exportWorkoutData(user.uid);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `workout-${data.exportedAt || 'data'}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setStatus('Export ready — check your downloads.');
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   const handleDeleteAccount = async () => {
     if (!user) return;
     if (deleteConfirm !== 'DELETE') {
@@ -233,10 +215,12 @@ function WorkoutSettings() {
     }
   };
 
-  if (loading) {
+  if (loading || (user && !settings)) {
     return (
-      <main className="workout-page">
-        <p>Loading settings…</p>
+      <main className="workout-page workout-loading-shell" aria-busy="true" aria-label="Loading workout settings">
+        <div className="workout-loading-shell__hero" />
+        <div className="workout-loading-shell__progress" />
+        <div className="workout-loading-shell__card" />
       </main>
     );
   }

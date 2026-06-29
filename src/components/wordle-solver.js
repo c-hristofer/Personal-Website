@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import '../styles/style.css';
 
 // Load the word lists at runtime
@@ -16,7 +16,6 @@ const loadWords = async () => {
 // Compute feedback like Wordle
 function getFeedback(guess, target) {
   const feedback = Array(5).fill("⬛");
-  const targetLetters = target.split('');
   const used = Array(5).fill(false);
 
   // First pass: correct letters
@@ -59,7 +58,7 @@ function entropy(word, candidates) {
 }
 
 function WordleSolver() {
-  const [mode, setMode] = useState(1);
+  const mode = 1;
   const [words, setWords] = useState({ guesses: [], answers: [] });
 
   // Mode 1 state

@@ -4,7 +4,12 @@ import {
     browserSessionPersistence,
     initializeAuth,
 } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import {
+    getFirestore,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+} from "firebase/firestore";
 import { getStoredRememberMe } from "./utils/remember-me";
 
 const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
@@ -41,6 +46,16 @@ try {
         persistence: browserSessionPersistence,
     });
 }
-const db = getFirestore(app);
+let db;
+try {
+    db = initializeFirestore(app, {
+        localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+        }),
+    });
+} catch (error) {
+    console.warn('Persistent Firestore cache is unavailable; using the default in-memory cache.', error);
+    db = getFirestore(app);
+}
 
 export { app, db, auth };

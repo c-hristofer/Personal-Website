@@ -1,26 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { getPreviousWeekId, getWeekInfo, getWeekStartDateFromId } from '../../workout/date';
 import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-} from 'recharts';
-import { toPng } from 'html-to-image';
-import { getWeekInfo, getWeekStartDateFromId } from '../../workout/date';
-import {
+  computeWeekExerciseSummaries,
   deleteExerciseLibraryItem,
+  getWorkoutCompletions,
   normalizeExerciseName,
   renameExerciseLibraryItem,
+  subscribeToCompletions,
   subscribeToExerciseLibrary,
+  subscribeToPlan,
   subscribeToSettings,
+  subscribeToWeights,
   subscribeToWorkoutHistory,
+  updateSettings,
   upsertExerciseLibraryItem,
+  upsertWorkoutHistory,
 } from '../../workout/service';
 import {
   computeDeloadState,
@@ -31,6 +27,7 @@ import '../../styles/style.css';
 const RANGE_OPTIONS = [8, 12, 24];
 const MAX_SERIES = 4;
 const CHART_COLORS = ['#F5222D', '#1677FF', '#FAAD14', '#52C41A'];
+const WorkoutDataChart = lazy(() => import('./workout-data-chart'));
 
 const csvEscape = (value) => {
   if (value === null || value === undefined) return '';
@@ -58,6 +55,9 @@ function WorkoutData() {
   const [authState, setAuthState] = useState({ user: null, loading: true });
   const [settings, setSettings] = useState(null);
   const [history, setHistory] = useState([]);
+  const [plan, setPlan] = useState(null);
+  const [weights, setWeights] = useState({});
+  const [completions, setCompletions] = useState({ dayData: {} });
   const [exerciseLibrary, setExerciseLibrary] = useState([]);
   const [rangeWeeks, setRangeWeeks] = useState(12);
   const [selectedExercises, setSelectedExercises] = useState([]);
@@ -100,6 +100,9 @@ function WorkoutData() {
     if (!authState.user) {
       setSettings(null);
       setHistory([]);
+      setPlan(null);
+      setWeights({});
+      setCompletions({ dayData: {} });
       setExerciseLibrary([]);
       return;
     }
@@ -107,19 +110,130 @@ function WorkoutData() {
     const unsubHistory = subscribeToWorkoutHistory(authState.user.uid, 52, (docs) => {
       setHistory(docs);
     });
+    const unsubPlan = subscribeToPlan(authState.user.uid, (data) => {
+      setPlan(data);
+    });
+    const unsubWeights = subscribeToWeights(authState.user.uid, (data) => {
+      setWeights(data);
+    });
+    const unsubCompletions = subscribeToCompletions(authState.user.uid, weekInfo.weekId, (data) => {
+      setCompletions(data);
+    });
     const unsubExercises = subscribeToExerciseLibrary(authState.user.uid, (data) => {
       setExerciseLibrary(data);
     });
     return () => {
       unsubSettings();
       unsubHistory();
+      unsubPlan();
+      unsubWeights();
+      unsubCompletions();
       unsubExercises();
     };
-  }, [authState.user]);
+  }, [authState.user, weekInfo.weekId]);
+
+  const exerciseLibraryMap = useMemo(
+    () => exerciseLibrary.reduce((acc, exercise) => {
+      acc[exercise.id] = exercise;
+      return acc;
+    }, {}),
+    [exerciseLibrary],
+  );
+
+  const currentWeekHistory = useMemo(() => {
+    if (!plan?.days || !weekInfo.weekId) return null;
+    const exerciseSummaries = computeWeekExerciseSummaries(
+      plan.days,
+      weights,
+      exerciseLibraryMap,
+      completions.dayData,
+    );
+    if (!Object.keys(exerciseSummaries).length) return null;
+    return {
+      weekId: weekInfo.weekId,
+      weekStartISO: weekInfo.weekId,
+      unitSystem: settings?.unitSystem || 'lbs',
+      exerciseSummaries,
+      updatedAt: new Date().toISOString(),
+      isLiveCurrentWeek: true,
+    };
+  }, [
+    plan?.days,
+    weights,
+    exerciseLibraryMap,
+    completions.dayData,
+    weekInfo.weekId,
+    settings?.unitSystem,
+  ]);
+
+  useEffect(() => {
+    const user = authState.user;
+    if (!user || !plan?.days || !settings || !weekInfo.weekId) return undefined;
+    const previousWeekId = getPreviousWeekId(weekInfo.weekId);
+    if (!previousWeekId || settings.lastArchivedWeekId === previousWeekId) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const archivePreviousWeek = async () => {
+      try {
+        const previousCompletions = await getWorkoutCompletions(user.uid, previousWeekId);
+        if (cancelled) return;
+        const exerciseSummaries = computeWeekExerciseSummaries(
+          plan.days,
+          weights,
+          exerciseLibraryMap,
+          previousCompletions.dayData,
+          { completedOnly: true },
+        );
+        if (cancelled) return;
+        await upsertWorkoutHistory(user.uid, previousWeekId, {
+          unitSystem: settings.unitSystem || 'lbs',
+          exerciseSummaries,
+        });
+        if (cancelled) return;
+        await updateSettings(user.uid, {
+          lastArchivedWeekId: previousWeekId,
+          lastArchivedAt: new Date().toISOString(),
+        });
+      } catch (error) {
+        console.error('Failed to archive previous workout week from data page', error);
+      }
+    };
+
+    archivePreviousWeek();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authState.user,
+    plan?.days,
+    settings,
+    weekInfo.weekId,
+    weights,
+    exerciseLibraryMap,
+  ]);
+
+  const displayHistory = useMemo(() => {
+    const byWeekId = new Map();
+    history.forEach((doc) => {
+      const weekId = doc?.weekId || doc?.weekStartISO;
+      if (!weekId) return;
+      byWeekId.set(weekId, {
+        ...doc,
+        weekId,
+        weekStartISO: doc.weekStartISO || weekId,
+      });
+    });
+    if (currentWeekHistory?.weekId) {
+      byWeekId.set(currentWeekHistory.weekId, currentWeekHistory);
+    }
+    return Array.from(byWeekId.values());
+  }, [history, currentWeekHistory]);
 
   const sortedHistory = useMemo(
-    () => [...history].sort((a, b) => a.weekId.localeCompare(b.weekId)),
-    [history]
+    () => [...displayHistory].sort((a, b) => (a.weekId || '').localeCompare(b.weekId || '')),
+    [displayHistory]
   );
 
   const filteredHistory = useMemo(() => {
@@ -131,6 +245,11 @@ function WorkoutData() {
 
   const exerciseOptions = useMemo(() => {
     const map = new Map();
+    exerciseLibrary.forEach((exercise) => {
+      if (exercise?.id && exercise?.name) {
+        map.set(exercise.id, { id: exercise.id, name: exercise.name });
+      }
+    });
     sortedHistory.forEach((doc) => {
       const summaries = doc.exerciseSummaries || {};
       Object.keys(summaries).forEach((exerciseId) => {
@@ -141,8 +260,8 @@ function WorkoutData() {
         }
       });
     });
-    return Array.from(map.values());
-  }, [sortedHistory]);
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [exerciseLibrary, sortedHistory]);
 
   useEffect(() => {
     if (!exerciseOptions.length) {
@@ -220,6 +339,15 @@ function WorkoutData() {
     });
   }, [filteredHistory, selectedExercises, settings?.unitSystem]);
 
+  const chartSeries = useMemo(
+    () => selectedExercises.map((exerciseId, index) => ({
+      id: exerciseId,
+      name: exerciseOptions.find((option) => option.id === exerciseId)?.name || 'Exercise',
+      color: getColorForIndex(index),
+    })),
+    [exerciseOptions, selectedExercises],
+  );
+
   const buildHistoryRows = (docs, filterSet) => {
     const rows = [];
     docs.forEach((doc) => {
@@ -238,7 +366,7 @@ function WorkoutData() {
             source: summary.source || '',
           });
         }
-        const bucket = merged.get(name);
+        const bucket = merged.get(exerciseId);
         bucket.hasNumericData = bucket.hasNumericData || Boolean(summary.hasNumericData);
         if (summary.value !== undefined && summary.value !== null) {
           bucket.values.push(Number(summary.value));
@@ -316,6 +444,7 @@ function WorkoutData() {
   const handleSaveChartImage = async () => {
     if (!chartRef.current || !filteredHistory.length) return;
     try {
+      const { toPng } = await import('html-to-image');
       const dataUrl = await toPng(chartRef.current, { cacheBust: true });
       const link = document.createElement('a');
       link.href = dataUrl;
@@ -389,8 +518,10 @@ function WorkoutData() {
 
   if (authState.loading) {
     return (
-      <main className="workout-page">
-        <p>Loading data…</p>
+      <main className="workout-page workout-loading-shell" aria-busy="true" aria-label="Loading workout data">
+        <div className="workout-loading-shell__hero" />
+        <div className="workout-loading-shell__progress" />
+        <div className="workout-loading-shell__card" />
       </main>
     );
   }
@@ -574,49 +705,9 @@ function WorkoutData() {
         )}
         {filteredHistory.length > 0 && (
           <div className="chart-wrapper" ref={chartRef}>
-            <ResponsiveContainer width="100%" height={360}>
-              <LineChart data={chartData}>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="label"
-                  stroke="var(--color-muted)"
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--color-border)' }}
-                />
-                <YAxis
-                  stroke="var(--color-muted)"
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--color-border)' }}
-                  domain={['auto', 'auto']}
-                  allowDecimals
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--color-surface)',
-                    borderColor: 'var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
-                  }}
-                  labelStyle={{ color: 'var(--color-muted)' }}
-                />
-                <Legend />
-                {selectedExercises.map((exerciseId, index) => {
-                  const option = exerciseOptions.find((opt) => opt.id === exerciseId);
-                  const strokeColor = getColorForIndex(index);
-                  return (
-                    <Line
-                      key={exerciseId}
-                      type="monotone"
-                      dataKey={exerciseId}
-                      name={option?.name || 'Exercise'}
-                      stroke={strokeColor}
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls
-                    />
-                  );
-                })}
-              </LineChart>
-            </ResponsiveContainer>
+            <Suspense fallback={<div className="chart-skeleton" aria-label="Loading chart" />}>
+              <WorkoutDataChart data={chartData} series={chartSeries} />
+            </Suspense>
           </div>
         )}
       </section>

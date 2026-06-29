@@ -1,29 +1,5 @@
 import { getWeekDiff } from './date';
 
-export const normalizeSegments = (segments = []) =>
-  Array.isArray(segments)
-    ? segments.map((segment) => {
-        const duration = typeof segment?.duration === 'string'
-          ? segment.duration
-          : '';
-        let minutes = segment?.minutes ?? '';
-        let seconds = segment?.seconds ?? '';
-        if (!minutes && !seconds && duration) {
-          const parts = duration.split(':');
-          if (parts.length === 2) {
-            minutes = parts[0];
-            seconds = parts[1];
-          }
-        }
-        return {
-          label: segment?.label || '',
-          duration,
-          minutes,
-          seconds,
-        };
-      })
-    : [];
-
 const clampNumber = (value, min, max, fallback) => {
   const numeric = Number(value);
   if (Number.isFinite(numeric)) {
@@ -64,8 +40,6 @@ export const parseNumericWeight = (value) => {
   }
   return null;
 };
-
-export const isNumericWeight = (value) => parseNumericWeight(value) !== null;
 
 export const formatWeightValue = (value) => {
   if (!Number.isFinite(value)) return '';

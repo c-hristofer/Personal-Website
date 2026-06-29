@@ -27,7 +27,7 @@ export const getIntervalTimerSettings = () => {
     const raw = window.localStorage.getItem(INTERVAL_TIMER_SETTINGS_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
     return normalizeSettings(parsed);
-  } catch (error) {
+  } catch {
     return DEFAULT_INTERVAL_TIMER_SETTINGS;
   }
 };
@@ -44,7 +44,7 @@ export const getStoredIntervalView = () => {
   try {
     const value = window.localStorage.getItem(INTERVAL_TIMER_LAST_VIEW_KEY);
     return value === 'focus' ? 'focus' : 'split';
-  } catch (error) {
+  } catch {
     return 'split';
   }
 };

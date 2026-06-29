@@ -18,7 +18,7 @@ import {
 import { getWeekInfo, getPreviousWeekId } from '../../workout/date';
 import {
   computeWeekExerciseSummaries,
-  ensureExerciseLibraryMigration,
+  getWorkoutWeights,
   getWorkoutCompletions,
   normalizeExerciseName,
   renameExerciseLibraryItem,
@@ -28,7 +28,7 @@ import {
   subscribeToExerciseLibrary,
   subscribeToPlan,
   subscribeToSettings,
-  subscribeToWeights,
+  subscribeToWeightsForDay,
   subscribeToWorkoutHistory,
   updateCompletion,
   updateSettings,
@@ -36,11 +36,15 @@ import {
   upsertWorkoutHistory,
 } from '../../workout/service';
 import {
+  prefetchWorkoutData,
+  prefetchWorkoutRoutes,
+  prefetchWorkoutSettings,
+} from '../../workout/routes';
+import {
   applyDeloadToValue,
   computeDeloadState,
   convertUnitValue,
   formatWeightValue,
-  isNumericWeight,
   parseNumericWeight,
   reverseDeloadValue,
 } from '../../workout/utils';
@@ -276,6 +280,29 @@ const defaultExercise = () => ({
   reps: '10',
 });
 
+const scheduleIdleWorkoutTask = (callback, timeout = 1500) => {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(callback, { timeout });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(callback, timeout);
+  return () => window.clearTimeout(id);
+};
+
+function WorkoutLoadingShell() {
+  return (
+    <main className="workout-page workout-loading-shell" aria-busy="true" aria-label="Loading workout">
+      <div className="workout-loading-shell__hero" />
+      <div className="workout-loading-shell__progress" />
+      <div className="workout-loading-shell__card" />
+      <div className="workout-loading-shell__card" />
+    </main>
+  );
+}
+
 function WorkoutHub() {
   const auth = getAuth();
   const navigate = useNavigate();
@@ -289,6 +316,10 @@ function WorkoutHub() {
   });
   const [weights, setWeights] = useState({});
   const [settings, setSettings] = useState(null);
+  const [planLoaded, setPlanLoaded] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [completionsLoaded, setCompletionsLoaded] = useState(false);
+  const [loadedWeightDays, setLoadedWeightDays] = useState({});
   const [exerciseLibrary, setExerciseLibrary] = useState([]);
   const [workoutHistory, setWorkoutHistory] = useState([]);
   const [completions, setCompletions] = useState({ dayData: {} });
@@ -320,10 +351,15 @@ function WorkoutHub() {
   });
   const audioContextRef = useRef(null);
   const archiveStateRef = useRef({ weekId: null, running: false });
+  const isEditingRef = useRef(isEditing);
 
   useEffect(() => {
     weightsSnapshot.current = weights;
   }, [weights]);
+
+  useEffect(() => {
+    isEditingRef.current = isEditing;
+  }, [isEditing]);
 
 
   const unlockAudioContext = useCallback(() => {
@@ -430,51 +466,102 @@ function WorkoutHub() {
       });
       setWeights({});
       setSettings(null);
+      setPlanLoaded(false);
+      setSettingsLoaded(false);
+      setCompletionsLoaded(false);
+      setLoadedWeightDays({});
       setExerciseLibrary([]);
       setWorkoutHistory([]);
       setCompletions({ dayData: {} });
       setIsEditing(false);
       return;
     }
-    const previousWeekId = getPreviousWeekId(getWeekInfo().weekId);
-    ensureExerciseLibraryMigration(user.uid, previousWeekId).catch((error) => {
-      console.error('Workout exercise library migration failed', error);
-    });
+    setPlanLoaded(false);
+    setSettingsLoaded(false);
     const unsubPlan = subscribeToPlan(user.uid, (data) => {
       setPlan(data);
-      if (!isEditing) {
+      setPlanLoaded(true);
+      if (!isEditingRef.current) {
         setEditDraft(null);
       }
     });
-    const unsubWeights = subscribeToWeights(user.uid, (data) => {
-      setWeights(data);
-    });
     const unsubSettings = subscribeToSettings(user.uid, (data) => {
       setSettings(data);
-    });
-    const unsubExerciseLibrary = subscribeToExerciseLibrary(user.uid, (data) => {
-      setExerciseLibrary(data);
-    });
-    const unsubHistory = subscribeToWorkoutHistory(user.uid, 52, (data) => {
-      setWorkoutHistory(data);
+      setSettingsLoaded(true);
     });
     return () => {
       unsubPlan();
-      unsubWeights();
       unsubSettings();
-      unsubExerciseLibrary();
-      unsubHistory();
     };
+  }, [authState.user]);
+
+  useEffect(() => {
+    const user = authState.user;
+    if (!user || !selectedDay) return undefined;
+    const unsub = subscribeToWeightsForDay(user.uid, selectedDay, (data) => {
+      setWeights((current) => ({ ...current, [selectedDay]: data }));
+      setLoadedWeightDays((current) => ({ ...current, [selectedDay]: true }));
+    });
+    return () => unsub();
+  }, [authState.user, selectedDay]);
+
+  useEffect(() => {
+    const user = authState.user;
+    if (!user || !isEditing) {
+      setExerciseLibrary([]);
+      return undefined;
+    }
+    const unsub = subscribeToExerciseLibrary(user.uid, (data) => {
+      setExerciseLibrary(data);
+    });
+    return () => unsub();
   }, [authState.user, isEditing]);
+
+  useEffect(() => {
+    const user = authState.user;
+    if (
+      !user
+      || !settings?.historyInsightsEnabled
+      || !planLoaded
+      || !completionsLoaded
+      || !loadedWeightDays[selectedDay]
+    ) {
+      setWorkoutHistory([]);
+      return undefined;
+    }
+    let unsub = () => {};
+    let cancelled = false;
+    const cancelIdleTask = scheduleIdleWorkoutTask(() => {
+      if (cancelled) return;
+      unsub = subscribeToWorkoutHistory(user.uid, 52, (data) => {
+        setWorkoutHistory(data);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelIdleTask();
+      unsub();
+    };
+  }, [
+    authState.user,
+    settings?.historyInsightsEnabled,
+    planLoaded,
+    completionsLoaded,
+    loadedWeightDays,
+    selectedDay,
+  ]);
 
   useEffect(() => {
     const user = authState.user;
     if (!user || !weekInfo.weekId) {
       setCompletions({ dayData: {} });
+      setCompletionsLoaded(false);
       return;
     }
+    setCompletionsLoaded(false);
     const unsub = subscribeToCompletions(user.uid, weekInfo.weekId, (data) => {
       setCompletions(data);
+      setCompletionsLoaded(true);
     });
     return () => unsub();
   }, [authState.user, weekInfo.weekId]);
@@ -507,7 +594,16 @@ function WorkoutHub() {
   );
 
   useEffect(() => {
-    if (!authState.user || !plan?.days || !weekInfo.weekId || !settings) {
+    if (
+      !authState.user
+      || !plan?.days
+      || !weekInfo.weekId
+      || !settings
+      || !planLoaded
+      || !settingsLoaded
+      || !completionsLoaded
+      || !loadedWeightDays[selectedDay]
+    ) {
       return;
     }
     const previousWeekId = getPreviousWeekId(weekInfo.weekId);
@@ -517,20 +613,28 @@ function WorkoutHub() {
       return;
     }
     archiveStateRef.current = { weekId: previousWeekId, running: true };
+    let cancelled = false;
     const runArchive = async () => {
+      if (cancelled) return;
       try {
-        const previousCompletions = await getWorkoutCompletions(authState.user.uid, previousWeekId);
+        const [previousCompletions, allWeights] = await Promise.all([
+          getWorkoutCompletions(authState.user.uid, previousWeekId),
+          getWorkoutWeights(authState.user.uid),
+        ]);
+        if (cancelled) return;
         const exerciseSummaries = computeWeekExerciseSummaries(
           plan.days,
-          weights,
+          allWeights,
           exerciseLibraryMap,
           previousCompletions.dayData,
           { completedOnly: true },
         );
+        if (cancelled) return;
         await upsertWorkoutHistory(authState.user.uid, previousWeekId, {
           unitSystem: settings.unitSystem || 'lbs',
           exerciseSummaries,
         });
+        if (cancelled) return;
         await updateSettings(authState.user.uid, {
           lastArchivedWeekId: previousWeekId,
           lastArchivedAt: new Date().toISOString(),
@@ -541,8 +645,40 @@ function WorkoutHub() {
         archiveStateRef.current = { weekId: previousWeekId, running: false };
       }
     };
-    runArchive();
-  }, [authState.user, plan?.days, settings, weekInfo.weekId, weights, exerciseLibraryMap]);
+    const cancelIdleTask = scheduleIdleWorkoutTask(runArchive, 2000);
+    return () => {
+      cancelled = true;
+      cancelIdleTask();
+      if (archiveStateRef.current.weekId === previousWeekId) {
+        archiveStateRef.current = { weekId: previousWeekId, running: false };
+      }
+    };
+  }, [
+    authState.user,
+    plan?.days,
+    settings,
+    weekInfo.weekId,
+    exerciseLibraryMap,
+    planLoaded,
+    settingsLoaded,
+    completionsLoaded,
+    loadedWeightDays,
+    selectedDay,
+  ]);
+
+  useEffect(() => {
+    if (!authState.user || !planLoaded || !settingsLoaded || !completionsLoaded) {
+      return undefined;
+    }
+    let cancelIdlePrefetch = () => {};
+    const delayId = window.setTimeout(() => {
+      cancelIdlePrefetch = scheduleIdleWorkoutTask(prefetchWorkoutRoutes, 3000);
+    }, 6000);
+    return () => {
+      window.clearTimeout(delayId);
+      cancelIdlePrefetch();
+    };
+  }, [authState.user, planLoaded, settingsLoaded, completionsLoaded]);
 
   const handleSelectDay = (dayKey) => {
     setSelectedDay(dayKey);
@@ -1347,11 +1483,7 @@ function WorkoutHub() {
   }, [settings?.historyInsightsEnabled, settings?.unitSystem, workoutHistory]);
 
   if (authState.loading) {
-    return (
-      <main className="workout-page">
-        <p>Loading workout data…</p>
-      </main>
-    );
+    return <WorkoutLoadingShell />;
   }
 
   if (!authState.user) {
@@ -1368,6 +1500,8 @@ function WorkoutHub() {
   const headerTitle = dayNickname || 'Workout';
   const dayLabel = DAY_LABELS[selectedDay] || 'Today';
   const isTodaySelected = selectedDay === weekInfo.dayKey;
+  const selectedDayLoaded = Boolean(loadedWeightDays[selectedDay]);
+  const criticalDataLoaded = planLoaded && settingsLoaded && completionsLoaded && selectedDayLoaded;
 
   return (
     <main className={pageClassName}>
@@ -1380,6 +1514,9 @@ function WorkoutHub() {
             type="button"
             className="workout-hero__icon-btn workout-hero__icon-btn--data"
             onClick={() => navigate('/workout/data')}
+            onPointerEnter={prefetchWorkoutData}
+            onTouchStart={prefetchWorkoutData}
+            onFocus={prefetchWorkoutData}
             aria-label="Workout data"
           >
             <img src="/icons/chart.svg" alt="" aria-hidden="true" />
@@ -1388,6 +1525,9 @@ function WorkoutHub() {
             type="button"
             className="workout-hero__icon-btn"
             onClick={() => navigate('/workout/settings')}
+            onPointerEnter={prefetchWorkoutSettings}
+            onTouchStart={prefetchWorkoutSettings}
+            onFocus={prefetchWorkoutSettings}
             aria-label="Workout settings"
           >
             <img src="/icons/gear.svg" alt="" aria-hidden="true" />
@@ -1414,16 +1554,26 @@ function WorkoutHub() {
               )}
             </div>
           </div>
-          <div className="workout-progress">
-            <div className="workout-progress__bar">
-              <div className="workout-progress__fill" style={{ width: `${progress.pct}%` }} />
-            </div>
-            <span>{progress.completedExercises} / {progress.totalExercises} exercises complete</span>
+          <div className="workout-progress" aria-busy={!criticalDataLoaded}>
+            <div
+              className="workout-progress__fill"
+              style={{ width: `${criticalDataLoaded ? progress.pct : 0}%` }}
+            />
+            <span>
+              {criticalDataLoaded
+                ? `${progress.completedExercises} / ${progress.totalExercises} exercises complete`
+                : 'Loading workout…'}
+            </span>
           </div>
         </section>
       )}
 
-      {isEditing && editDraft ? (
+      {!criticalDataLoaded && !isEditing ? (
+        <section className="workout-day-skeleton" aria-busy="true" aria-label="Loading selected workout day">
+          <div className="workout-day-skeleton__card" />
+          <div className="workout-day-skeleton__card" />
+        </section>
+      ) : isEditing && editDraft ? (
         <EditPanel
           dayKey={selectedDay}
           dayName={editDraft.dayNames?.[selectedDay] || ''}
@@ -1546,6 +1696,8 @@ function WorkoutHub() {
         onNextDay={() => handleSelectRelativeDay(1)}
         onEdit={handleStartEditing}
         onData={() => navigate('/workout/data')}
+        editDisabled={!criticalDataLoaded}
+        onPrefetchData={prefetchWorkoutData}
       />
     </main>
   );
@@ -1702,19 +1854,89 @@ function DeloadBanner({ percent }) {
   );
 }
 
-function MobileWorkoutBar({ dayLabel, selectorOnly = false, onToday, onPreviousDay, onNextDay, onEdit, onData }) {
+function MobileWorkoutBar({
+  dayLabel,
+  selectorOnly = false,
+  onToday,
+  onPreviousDay,
+  onNextDay,
+  onEdit,
+  onData,
+  editDisabled = false,
+  onPrefetchData,
+}) {
+  const dayLabelButtonRef = useRef(null);
+  const dayLabelRef = useRef(null);
+  const [dayLabelScale, setDayLabelScale] = useState(1);
+
+  useEffect(() => {
+    const button = dayLabelButtonRef.current;
+    const label = dayLabelRef.current;
+    if (!button || !label) return undefined;
+
+    let frameId = 0;
+    const measure = () => {
+      window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(() => {
+        const availableWidth = Math.max(0, button.clientWidth - 12);
+        const labelWidth = label.scrollWidth;
+        const nextScale = labelWidth > availableWidth && labelWidth > 0
+          ? Math.max(0.55, availableWidth / labelWidth)
+          : 1;
+
+        setDayLabelScale((currentScale) => (
+          Math.abs(currentScale - nextScale) > 0.01 ? nextScale : currentScale
+        ));
+      });
+    };
+
+    measure();
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(measure)
+      : null;
+    resizeObserver?.observe(button);
+    window.addEventListener('resize', measure);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [dayLabel]);
+
   return (
     <nav className={`mobile-workout-bar${selectorOnly ? ' mobile-workout-bar--selector-only' : ''}`} aria-label="Workout actions">
       <div className={`mobile-workout-bar__actions${selectorOnly ? ' mobile-workout-bar__actions--selector-only' : ''}`}>
         <div className="mobile-day-stepper" role="group" aria-label="Change workout day">
-          <button type="button" onClick={onPreviousDay} aria-label="Previous day">‹</button>
-          <button type="button" onClick={onToday} aria-label="Go to today">{dayLabel}</button>
-          <button type="button" onClick={onNextDay} aria-label="Next day">›</button>
+          <button type="button" onClick={onPreviousDay} aria-label="Previous day">
+            <span className="mobile-day-stepper__arrow" aria-hidden="true">‹</span>
+          </button>
+          <button ref={dayLabelButtonRef} type="button" onClick={onToday} aria-label="Go to today">
+            <span
+              ref={dayLabelRef}
+              className="mobile-day-stepper__label"
+              style={{ '--mobile-day-label-scale': dayLabelScale }}
+            >
+              {dayLabel}
+            </span>
+          </button>
+          <button type="button" onClick={onNextDay} aria-label="Next day">
+            <span className="mobile-day-stepper__arrow" aria-hidden="true">›</span>
+          </button>
         </div>
         {!selectorOnly && (
           <>
-            <button type="button" onClick={onEdit}>Edit</button>
-            <button type="button" onClick={onData}>Data</button>
+            <button type="button" onClick={onEdit} disabled={editDisabled}>Edit</button>
+            <button
+              type="button"
+              onClick={onData}
+              onPointerEnter={onPrefetchData}
+              onTouchStart={onPrefetchData}
+              onFocus={onPrefetchData}
+            >
+              Data
+            </button>
           </>
         )}
       </div>
@@ -1794,6 +2016,7 @@ function ExerciseCard({
   };
 
   const cardClasses = ['exercise-card'];
+  cardClasses.push(expanded ? 'is-expanded' : 'is-collapsed');
   if (isCompleted) cardClasses.push('is-complete');
   if (deloadActive) cardClasses.push('exercise-card--deload');
 
@@ -2441,7 +2664,7 @@ function IntervalPlanView({ plan, onStart, onToggleComplete, isComplete }) {
   };
   return (
     <article
-      className={`exercise-card interval-card${isComplete ? ' is-complete' : ''}`}
+      className={`exercise-card interval-card${expanded ? ' is-expanded' : ' is-collapsed'}${isComplete ? ' is-complete' : ''}`}
       tabIndex={0}
       role="button"
       onClick={handleCardClick}
@@ -2460,6 +2683,7 @@ function IntervalPlanView({ plan, onStart, onToggleComplete, isComplete }) {
             <button
               type="button"
               className="exercise-card__toggle"
+              aria-expanded={expanded}
               aria-label={expanded ? 'Hide interval details' : 'Show interval details'}
               onClick={(event) => {
                 event.stopPropagation();
@@ -2587,7 +2811,7 @@ function CardioPlanView({ plan, onToggleComplete, isComplete }) {
   };
   return (
     <article
-      className={`exercise-card cardio-card${isComplete ? ' is-complete' : ''}`}
+      className={`exercise-card cardio-card${expanded ? ' is-expanded' : ' is-collapsed'}${isComplete ? ' is-complete' : ''}`}
       tabIndex={0}
       role="button"
       onClick={handleCardClick}
@@ -2601,13 +2825,14 @@ function CardioPlanView({ plan, onToggleComplete, isComplete }) {
             <button
               type="button"
               className="exercise-card__toggle"
+              aria-expanded={expanded}
               aria-label={expanded ? 'Hide cardio details' : 'Show cardio details'}
               onClick={(event) => {
                 event.stopPropagation();
                 setExpanded((prev) => !prev);
               }}
             >
-              <span aria-hidden="true">{expanded ? ' − ' : ' + '}</span>
+              <span aria-hidden="true">{expanded ? '−' : '+'}</span>
             </button>
           </div>
         </div>

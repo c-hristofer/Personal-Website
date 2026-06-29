@@ -17,7 +17,7 @@ const getStorage = () => {
   if (!win) return null;
   try {
     return win.localStorage;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -28,7 +28,7 @@ const readStoredPreference = () => {
     if (!storage) return 'system';
     const value = storage.getItem(STORAGE_KEY);
     return VALID_PREFERENCES.has(value) ? value : 'system';
-  } catch (error) {
+  } catch {
     return 'system';
   }
 };
@@ -38,7 +38,7 @@ const persistPreference = (mode) => {
     const storage = getStorage();
     if (!storage) return;
     storage.setItem(STORAGE_KEY, mode);
-  } catch (error) {
+  } catch {
     // Ignore storage failures (private browsing, etc.)
   }
 };

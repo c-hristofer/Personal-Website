@@ -4,7 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit as fsLimit,
   onSnapshot,
   orderBy,
   query,
@@ -34,6 +33,15 @@ const getHistoryCollection = (uid) => collection(db, 'users', uid, 'workoutHisto
 const getHistoryRef = (uid, weekId) => doc(db, 'users', uid, 'workoutHistory', weekId);
 const getExerciseLibraryCollection = (uid) => collection(db, 'users', uid, 'workoutExercises');
 const getExerciseLibraryRef = (uid, exerciseId) => doc(db, 'users', uid, 'workoutExercises', exerciseId);
+
+const normalizeHistoryDoc = (docId, data = {}) => {
+  const weekId = data.weekId || data.weekStartISO || docId;
+  return {
+    ...data,
+    weekId,
+    weekStartISO: data.weekStartISO || weekId,
+  };
+};
 
 export const normalizeExerciseName = (name = '') =>
   name
@@ -336,20 +344,8 @@ export const computeWeekExerciseSummaries = (
 export const subscribeToPlan = (uid, callback) => {
   if (!uid) return () => {};
   const ref = getPlanRef(uid);
-  let bootstrapped = false;
   return onSnapshot(ref, (snapshot) => {
     if (!snapshot.exists()) {
-      if (!bootstrapped) {
-        bootstrapped = true;
-        setDoc(ref, {
-          days: createEmptyPlanDays(),
-          dayNames: createDefaultDayNames(),
-          intervalPlans: createEmptyIntervalPlans(),
-          cardioPlans: createEmptyCardioPlans(),
-          dayOrder: normalizeDayOrder({}, createEmptyPlanDays(), createEmptyIntervalPlans(), createEmptyCardioPlans()),
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-      }
       callback({
         days: createEmptyPlanDays(),
         dayNames: createDefaultDayNames(),
@@ -360,7 +356,6 @@ export const subscribeToPlan = (uid, callback) => {
       });
       return;
     }
-    bootstrapped = true;
     const data = snapshot.data();
     const normalizedDays = normalizeDays(data.days);
     const normalizedIntervals = normalizeIntervalPlans(data.intervalPlans);
@@ -405,6 +400,28 @@ export const subscribeToWeights = (uid, callback) => {
   }, (error) => {
     console.error('Workout weights subscription failed', error);
   });
+};
+
+export const subscribeToWeightsForDay = (uid, dayKey, callback) => {
+  if (!uid || !dayKey) return () => {};
+  return onSnapshot(getWeightRef(uid, dayKey), (snapshot) => {
+    callback(snapshot.exists()
+      ? snapshot.data()
+      : { dayKey, exercises: {}, updatedAt: null });
+  }, (error) => {
+    console.error(`Workout weights subscription failed for ${dayKey}`, error);
+    callback({ dayKey, exercises: {}, updatedAt: null, loadError: error.code || 'unknown' });
+  });
+};
+
+export const getWorkoutWeights = async (uid) => {
+  if (!uid) return {};
+  const snapshot = await getDocs(getWeightsCollection(uid));
+  const payload = {};
+  snapshot.forEach((docSnap) => {
+    payload[docSnap.id] = docSnap.data();
+  });
+  return payload;
 };
 
 export const saveWeightsForDay = (uid, dayKey, exercises) => {
@@ -745,21 +762,11 @@ export const ensureExerciseLibraryMigration = async (uid, previousWeekId = null)
 export const subscribeToSettings = (uid, callback) => {
   if (!uid) return () => {};
   const ref = getSettingsRef(uid);
-  let bootstrapped = false;
   return onSnapshot(ref, (snapshot) => {
     if (!snapshot.exists()) {
-      if (!bootstrapped) {
-        bootstrapped = true;
-        const defaults = getDefaultSettings();
-        setDoc(ref, {
-          ...defaults,
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-      }
       callback(getDefaultSettings());
       return;
     }
-    bootstrapped = true;
     callback(normalizeSettingsPayload(snapshot.data()));
   }, (error) => {
     console.error('Workout settings subscription failed', error);
@@ -774,13 +781,13 @@ export const updateSettings = (uid, updates) => {
 export const subscribeToWorkoutHistory = (uid, limitCount = 32, callback) => {
   if (!uid) return () => {};
   const colRef = getHistoryCollection(uid);
-  const historyQuery = query(colRef, orderBy('weekId', 'desc'), fsLimit(limitCount));
-  return onSnapshot(historyQuery, (snapshot) => {
+  return onSnapshot(colRef, (snapshot) => {
     const payload = [];
     snapshot.forEach((docSnap) => {
-      payload.push(docSnap.data());
+      payload.push(normalizeHistoryDoc(docSnap.id, docSnap.data()));
     });
-    callback(payload);
+    payload.sort((a, b) => b.weekId.localeCompare(a.weekId));
+    callback(payload.slice(0, limitCount));
   }, (error) => {
     console.error('Workout history subscription failed', error);
   });
@@ -807,21 +814,11 @@ export const upsertWorkoutHistory = (uid, weekId, payload) => {
 export const subscribeToCompletions = (uid, weekId, callback) => {
   if (!uid || !weekId) return () => {};
   const ref = getCompletionRef(uid, weekId);
-  let bootstrapped = false;
   return onSnapshot(ref, (snapshot) => {
     if (!snapshot.exists()) {
-      if (!bootstrapped) {
-        bootstrapped = true;
-        setDoc(ref, {
-          weekStartISO: weekId,
-          dayData: {},
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-      }
       callback({ weekStartISO: weekId, dayData: {} });
       return;
     }
-    bootstrapped = true;
     const data = snapshot.data();
     callback({
       weekStartISO: data.weekStartISO || weekId,
@@ -911,41 +908,4 @@ export const deleteWorkoutData = async (uid) => {
     deletions.push(deleteDoc(docSnap.ref).catch(() => {}));
   });
   await Promise.all(deletions);
-};
-
-export const exportWorkoutData = async (uid) => {
-  if (!uid) return null;
-  const [planSnap, settingsSnap, weightDocs, completionDocs, historyDocs, exerciseDocs] = await Promise.all([
-    getDoc(getPlanRef(uid)),
-    getDoc(getSettingsRef(uid)),
-    getDocs(getWeightsCollection(uid)),
-    getDocs(getCompletionsCollection(uid)),
-    getDocs(getHistoryCollection(uid)),
-    getDocs(getExerciseLibraryCollection(uid)),
-  ]);
-  const weights = {};
-  weightDocs.forEach((docSnap) => {
-    weights[docSnap.id] = docSnap.data();
-  });
-  const completions = {};
-  completionDocs.forEach((docSnap) => {
-    completions[docSnap.id] = docSnap.data();
-  });
-  const history = {};
-  historyDocs.forEach((docSnap) => {
-    history[docSnap.id] = docSnap.data();
-  });
-  const exercises = {};
-  exerciseDocs.forEach((docSnap) => {
-    exercises[docSnap.id] = docSnap.data();
-  });
-  return {
-    plan: planSnap.data() || { days: createEmptyPlanDays() },
-    settings: settingsSnap.data() || {},
-    exercises,
-    weights,
-    completions,
-    history,
-    exportedAt: new Date().toISOString(),
-  };
 };

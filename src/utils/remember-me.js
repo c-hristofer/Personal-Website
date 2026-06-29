@@ -7,7 +7,7 @@ const getStorage = () => {
   if (!win) return null;
   try {
     return win.localStorage;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -20,7 +20,7 @@ export const getStoredRememberMe = () => {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     return raw === 'true';
-  } catch (error) {
+  } catch {
     return false;
   }
 };
@@ -32,7 +32,7 @@ export const persistRememberMe = (value) => {
   }
   try {
     storage.setItem(STORAGE_KEY, value ? 'true' : 'false');
-  } catch (error) {
+  } catch {
     // Ignore storage failures (private mode, etc.)
   }
 };

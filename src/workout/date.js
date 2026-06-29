@@ -18,12 +18,6 @@ const weekdayFormatter = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
 });
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: TIME_ZONE,
-  month: 'short',
-  day: 'numeric',
-});
-
 const getParts = (date = new Date()) => {
   const parts = weekdayFormatter.formatToParts(date);
   const container = {};
@@ -61,18 +55,6 @@ export const getWeekInfo = (date = new Date()) => {
   };
 };
 
-export const getCurrentDayKey = () => getWeekInfo().dayKey;
-
-export const getWeekLabel = (weekInfo = getWeekInfo()) => {
-  const start = dateFormatter.format(weekInfo.weekStartDate);
-  const endDate = new Date(weekInfo.weekStartDate);
-  endDate.setUTCDate(endDate.getUTCDate() + 6);
-  const end = dateFormatter.format(endDate);
-  return `${start} – ${end}`;
-};
-
-export const getWeekIdForDate = (value) => getWeekInfo(value).weekId;
-
 export const getWeekStartDateFromId = (weekId) => {
   if (typeof weekId !== 'string') return null;
   const parts = weekId.split('-').map((part) => Number(part));
@@ -90,14 +72,6 @@ export const getPreviousWeekId = (weekId, offset = 1) => {
   if (!startDate || !Number.isFinite(offset) || offset <= 0) return null;
   const next = new Date(startDate);
   next.setUTCDate(next.getUTCDate() - (7 * Math.floor(offset)));
-  return next.toISOString().split('T')[0];
-};
-
-export const getNextWeekId = (weekId, offset = 1) => {
-  const startDate = getWeekStartDateFromId(weekId);
-  if (!startDate || !Number.isFinite(offset) || offset <= 0) return null;
-  const next = new Date(startDate);
-  next.setUTCDate(next.getUTCDate() + (7 * Math.floor(offset)));
   return next.toISOString().split('T')[0];
 };
 

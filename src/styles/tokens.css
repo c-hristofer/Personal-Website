@@ -30,10 +30,10 @@
   --space-9: 4rem;
   --space-10: clamp(4rem, 6vw, 6rem);
 
-  --radius-sm: 1.25rem;
-  --radius-md: 1.25rem;
-  --radius-lg: 1.25rem;
-  --radius-app: 1.25rem;
+  --radius-sm: clamp(1.85rem, 5vw, 2.65rem);
+  --radius-md: clamp(1.85rem, 5vw, 2.65rem);
+  --radius-lg: clamp(1.85rem, 5vw, 2.65rem);
+  --radius-app: clamp(1.85rem, 5vw, 2.65rem);
 
   --color-bg: hsl(214, 40%, 98%);
   --color-surface: hsl(0, 0%, 100%);

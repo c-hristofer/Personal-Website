@@ -22,6 +22,10 @@ function HomePage() {
         <div>
           <h2>Selected work</h2>
 
+          <a href="/docs/Resume.pdf" target="_blank" rel="noopener noreferrer" className="main-card">
+            Resume
+          </a>
+
           <a href="/strengthplan" className="main-card">
             StrengthPlan — Native Training App
           </a>
@@ -32,18 +36,6 @@ function HomePage() {
 
           <a href="/flightpath" className="main-card">
             FlightPath (Social Media Platform)
-          </a>
-
-          <a href="/fellowship-information" className="main-card">
-            Summer Undergraduate Research Fellowship 2024
-          </a>
-
-          <a href="/basketball-predictor" target="_blank" rel="noopener noreferrer" className="main-card">
-            Neural Net and Random Forest Basketball Predictor
-          </a>
-
-          <a href="/wordle-solver" target="_blank" rel="noopener noreferrer" className="main-card">
-            Entropy-Based Wordle Solver
           </a>
 
         </div>

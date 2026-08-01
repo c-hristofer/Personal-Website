@@ -5,9 +5,9 @@ function WorkRelated() {
     <main className="career-page">
       <header className="career-hero">
         <p className="project-eyebrow">Career</p>
-        <h1>Networks, secure systems, and software built for real operations</h1>
+        <h1>Network Systems Engineer at Kennedy Space Center</h1>
         <p className="project-lede">
-          I work with Aetos Systems at Kennedy Space Center, where I’m building my career around networking and the reliable infrastructure behind high-stakes operations. My background in computer science, business, IoT research, and hands-on lab work helps me approach technical systems with both engineering depth and operational context.
+          I work for Aetos Systems supporting network infrastructure at Kennedy Space Center. My work includes Ciena core switches, Juniper network hardware, infrastructure upgrades, troubleshooting, and support for daily and critical operations. Outside of work, I build native apps for Apple platforms.
         </p>
       </header>
 

@@ -8,10 +8,10 @@ function HomePage() {
         <br />
         <h1>Welcome to My Website</h1>
         <p>
-          I’m Christofer Piedra, an engineer working at the intersection of networks, secure systems, and software products.
+          I’m Christofer Piedra, a Network Systems Engineer at Kennedy Space Center.
           <br />
           <br />
-          My professional path has moved from IoT and cybersecurity research into network-focused work at Kennedy Space Center. Outside of work, I build native Apple-platform apps and full-stack products that turn complicated workflows into dependable, approachable tools.
+          At work, I support network infrastructure built with Ciena and Juniper hardware. In my free time, I build apps for iPhone, iPad, and Apple Watch.
         </p>
         <img
           className="profile-image"

@@ -8,10 +8,10 @@ function HomePage() {
         <br />
         <h1>Welcome to My Website</h1>
         <p>
-          Hello, my name is Christofer Piedra and welcome to my personal website!
+          I’m Christofer Piedra, a Network Systems Engineer at Kennedy Space Center.
           <br />
           <br />
-          I will be updating this website over time with a bunch of cool things that will tell you more about what I do professionally and what kinds of projects I'm interested in.
+          At work, I support network infrastructure built with Ciena and Juniper hardware. In my free time, I build apps for iPhone, iPad, and Apple Watch.
         </p>
         <img
           className="profile-image"
@@ -20,27 +20,24 @@ function HomePage() {
         />
 
         <div>
-          <h2>Main projects so far are:</h2>
+          <h2>Selected work</h2>
+
+          <a href="/docs/Resume.pdf" target="_blank" rel="noopener noreferrer" className="main-card">
+            Resume
+          </a>
+
+          <a href="/strengthplan" className="main-card">
+            StrengthPlan — Native Training App
+          </a>
+
+          <a href="/daybound" className="main-card">
+            DayBound — Travel Planning App
+          </a>
 
           <a href="/flightpath" className="main-card">
             FlightPath (Social Media Platform)
           </a>
 
-          <a href="/fellowship-information" className="main-card">
-            Summer Undergraduate Research Fellowship 2024
-          </a>
-
-          <a href="/basketball-predictor" target="_blank" rel="noopener noreferrer" className="main-card">
-            Neural Net and Random Forest Basketball Predictor
-          </a>
-
-          <a href="/wordle-solver" target="_blank" rel="noopener noreferrer" className="main-card">
-            Entropy-Based Wordle Solver
-          </a>
-
-          <a href="/workout" className="main-card">
-            Workout Planner &amp; Tracker
-          </a>
         </div>
       </main>
     </>

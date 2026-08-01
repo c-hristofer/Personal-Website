@@ -8,18 +8,18 @@ function PersonalProjects() {
         <br />
         <h1>Personal Projects</h1>
         <p>
-            Below you will find the projects I've been making. They range from simple things like a calculator or to-do list, to complex things like an entropy-based Wordle solver. Have fun looking around!
+            This is where I document the products and experiments I build outside of work—from native iOS apps to machine-learning projects and focused web tools.
         </p>
 
         <div>
-          <a href="/workout" className="main-card">
-            <strong>Workout Planner &amp; Tracker</strong>
+          <a href="/strengthplan" className="main-card">
+            <strong>StrengthPlan — iPhone &amp; Apple Watch Training App</strong>
           </a>
         </div>
 
         <div>
-          <a href="/interval-timer" className="main-card">
-            <strong>Interval Timer</strong>
+          <a href="/daybound" className="main-card">
+            <strong>DayBound — Native Travel Planning App</strong>
           </a>
         </div>
 

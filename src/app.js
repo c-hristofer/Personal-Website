@@ -1,11 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Nav from './components/nav';
-import {
-  loadWorkoutData,
-  loadWorkoutHub,
-  loadWorkoutSettings,
-} from './workout/routes';
 
 const HomePage = lazy(() => import('./components/home-page'));
 const AI = lazy(() => import('./components/ai'));
@@ -25,11 +20,8 @@ const ToDoSignIn = lazy(() => import('./components/to-do-signin'));
 const WordleSolver = lazy(() => import('./components/wordle-solver'));
 const BasketballPredictor = lazy(() => import('./components/basketball-predictor'));
 const Makemore = lazy(() => import('./components/makemore'));
-const WorkoutHub = lazy(loadWorkoutHub);
-const WorkoutSettings = lazy(loadWorkoutSettings);
-const WorkoutData = lazy(loadWorkoutData);
-const IntervalTimerProject = lazy(() => import('./components/interval-timer'));
-const IntervalTimerSettings = lazy(() => import('./components/interval-timer-settings'));
+const StrengthPlan = lazy(() => import('./components/strengthplan'));
+const DayBound = lazy(() => import('./components/daybound'));
 
 function RouteLoading() {
   return (
@@ -67,11 +59,8 @@ function App() {
               <Route path="/wordle-solver" element={<WordleSolver />} />
               <Route path="/basketball-predictor" element={<BasketballPredictor />} />
               <Route path="/makemore" element={<Makemore />} />
-              <Route path="/workout" element={<WorkoutHub />} />
-              <Route path="/workout/settings" element={<WorkoutSettings />} />
-              <Route path="/workout/data" element={<WorkoutData />} />
-              <Route path="/interval-timer" element={<IntervalTimerProject />} />
-              <Route path="/interval-timer/settings" element={<IntervalTimerSettings />} />
+              <Route path="/strengthplan" element={<StrengthPlan />} />
+              <Route path="/daybound" element={<DayBound />} />
             </Routes>
           </Suspense>
         </div>

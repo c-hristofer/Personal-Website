@@ -196,6 +196,237 @@ button.btn {
     font-weight: 600;
 }
 
+/* Product case studies and career page */
+.project-page,
+.career-page {
+    text-align: left;
+    overflow: hidden;
+}
+
+.project-page > * + *,
+.career-page > * + * {
+    margin-top: clamp(2.5rem, 7vw, 5.5rem);
+}
+
+.project-hero,
+.career-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(1.5rem, 6vw, 5rem);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    margin: calc(var(--space-7) * -1) calc(var(--space-5) * -1) 0;
+    border-bottom: 1px solid var(--color-border);
+    background:
+        radial-gradient(circle at 88% 15%, var(--color-primary-soft), transparent 32%),
+        linear-gradient(145deg, var(--color-surface), var(--color-surface-2));
+}
+
+.career-hero {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.project-hero h1,
+.career-hero h1 {
+    max-width: 15ch;
+    margin: 0 0 var(--space-4);
+    letter-spacing: -0.035em;
+}
+
+.career-hero h1 {
+    max-width: 20ch;
+}
+
+.project-eyebrow {
+    margin: 0 0 var(--space-2);
+    color: var(--color-primary);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.project-lede {
+    max-width: 48rem;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--fs-lg);
+    line-height: 1.55;
+}
+
+.project-icon {
+    width: clamp(6.5rem, 15vw, 10rem);
+    aspect-ratio: 1;
+    border-radius: 24%;
+    box-shadow: var(--shadow-2);
+}
+
+.project-shot {
+    margin-inline: auto;
+    text-align: center;
+}
+
+.project-shot img {
+    width: 100%;
+    border-radius: clamp(1.25rem, 4vw, 2.25rem);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-2);
+}
+
+.project-shot--phone {
+    max-width: 28rem;
+}
+
+.project-shot figcaption {
+    max-width: 38rem;
+    margin: var(--space-3) auto 0;
+    color: var(--color-muted);
+    font-size: var(--fs-sm);
+}
+
+.screenshot-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1rem, 4vw, 3rem);
+    max-width: 58rem;
+    margin-inline: auto;
+}
+
+.project-story,
+.project-build,
+.career-section {
+    display: grid;
+    grid-template-columns: minmax(14rem, 0.75fr) minmax(0, 1.25fr);
+    gap: clamp(1.5rem, 6vw, 5rem);
+    align-items: start;
+}
+
+.project-story h2,
+.project-build h2,
+.career-section h2 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--fs-xl);
+}
+
+.project-story > p,
+.project-build > p,
+.career-path > p {
+    color: var(--color-muted);
+    font-size: var(--fs-lg);
+    line-height: 1.65;
+}
+
+.feature-grid,
+.skill-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.feature-grid article,
+.skill-card {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+}
+
+.feature-grid span {
+    display: block;
+    margin-bottom: var(--space-5);
+    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+}
+
+.feature-grid h3,
+.skill-card h3 {
+    margin-bottom: var(--space-3);
+    color: var(--color-text);
+}
+
+.feature-grid p,
+.skill-card p {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+.project-build {
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+    border-radius: var(--radius-md);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.project-build h2,
+.project-build > p {
+    color: var(--color-bg);
+}
+
+.project-build .project-eyebrow {
+    color: var(--color-primary);
+}
+
+.tech-list {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-list li {
+    margin: 0;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--color-bg) 28%, transparent);
+    border-radius: 999px;
+    color: var(--color-bg);
+    font-size: var(--fs-sm);
+}
+
+.skill-grid {
+    grid-column: 1 / -1;
+}
+
+.career-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.career-links .main-card {
+    margin: 0;
+}
+
+@media (max-width: 720px) {
+    .project-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .project-icon {
+        grid-row: 1;
+    }
+
+    .screenshot-pair,
+    .feature-grid,
+    .skill-grid,
+    .career-links {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .project-story,
+    .project-build,
+    .career-section {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+}
+
 .todo-button {
     display: inline-flex;
     align-items: center;

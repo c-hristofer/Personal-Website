@@ -8,10 +8,10 @@ function HomePage() {
         <br />
         <h1>Welcome to My Website</h1>
         <p>
-          Hello, my name is Christofer Piedra and welcome to my personal website!
+          I’m Christofer Piedra, an engineer working at the intersection of networks, secure systems, and software products.
           <br />
           <br />
-          I will be updating this website over time with a bunch of cool things that will tell you more about what I do professionally and what kinds of projects I'm interested in.
+          My professional path has moved from IoT and cybersecurity research into network-focused work at Kennedy Space Center. Outside of work, I build native Apple-platform apps and full-stack products that turn complicated workflows into dependable, approachable tools.
         </p>
         <img
           className="profile-image"
@@ -20,7 +20,15 @@ function HomePage() {
         />
 
         <div>
-          <h2>Main projects so far are:</h2>
+          <h2>Selected work</h2>
+
+          <a href="/strengthplan" className="main-card">
+            StrengthPlan — Native Training App
+          </a>
+
+          <a href="/daybound" className="main-card">
+            DayBound — Travel Planning App
+          </a>
 
           <a href="/flightpath" className="main-card">
             FlightPath (Social Media Platform)
@@ -38,9 +46,6 @@ function HomePage() {
             Entropy-Based Wordle Solver
           </a>
 
-          <a href="/workout" className="main-card">
-            Workout Planner &amp; Tracker
-          </a>
         </div>
       </main>
     </>
